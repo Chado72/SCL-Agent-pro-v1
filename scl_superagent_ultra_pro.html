@@ -378,7 +378,7 @@
 <script>
 // ========== CONFIGURATION ==========
 let config = {
-  apiKey: '0XTg83Q7MQGOJUAD1p2GFg1c1SELY73J',
+  apiKey: '',
   model: 'mistral-small-latest',
   maxTokens: 4000,
   cpu: 'S7-1200',
@@ -463,9 +463,11 @@ function addWelcomeMessage() {
 function addMessage(content, role) {
   const msg = document.createElement('div');
   msg.className = `msg ${role}`;
-  const avatar = role === 'user' ? 'U' : 'IA';
   
-  const formatted = content.replace(/```scl\n([\s\S]+?)\n```/g, (match, code) => {
+  // Échapper le contenu pour prévenir XSS
+  const safeContent = escapeHtml(content);
+  
+  const formatted = safeContent.replace(/```scl\n([\s\S]+?)\n```/g, (match, code) => {
     const id = 'code_' + Date.now();
     return `
       <div class="code-block" id="${id}">${escapeHtml(code)}</div>
@@ -482,34 +484,68 @@ function addMessage(content, role) {
       </div>
     `;
   }).replace(/\n/g, '<br>');
+
+  const avatar = role === 'user' ? 'U' : 'IA';
   
-  msg.innerHTML = `
-    <div class="msg-avatar ${role}">${avatar}</div>
-    <div class="msg-content">
-      <div class="msg-bubble">${formatted}</div>
-      <div class="msg-meta">${role === 'user' ? 'Vous' : 'Assistant SCL Pro'}</div>
-    </div>
-  `;
+  // Création sécurisée des éléments DOM sans innerHTML direct
+  const msgAvatar = document.createElement('div');
+  msgAvatar.className = `msg-avatar ${role}`;
+  msgAvatar.textContent = avatar;
   
+  const msgContent = document.createElement('div');
+  msgContent.className = 'msg-content';
+  
+  const msgBubble = document.createElement('div');
+  msgBubble.className = 'msg-bubble';
+  msgBubble.innerHTML = formatted;
+  
+  const msgMeta = document.createElement('div');
+  msgMeta.className = 'msg-meta';
+  msgMeta.textContent = role === 'user' ? 'Vous' : 'Assistant SCL Pro';
+  
+  msgContent.appendChild(msgBubble);
+  msgContent.appendChild(msgMeta);
+  msg.appendChild(msgAvatar);
+  msg.appendChild(msgContent);
+
   document.getElementById('messages').appendChild(msg);
   document.getElementById('messages').scrollTop = 999999;
 }
+
 
 function addTyping() {
   const msg = document.createElement('div');
   msg.className = 'msg';
   msg.id = 'typing';
-  msg.innerHTML = `
-    <div class="msg-avatar agent">IA</div>
-    <div class="msg-content">
-      <div class="msg-bubble">
-        <div class="loading"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
-      </div>
-    </div>
-  `;
+  
+  // Création sécurisée sans innerHTML direct
+  const avatarDiv = document.createElement('div');
+  avatarDiv.className = 'msg-avatar agent';
+  avatarDiv.textContent = 'IA';
+  
+  const contentDiv = document.createElement('div');
+  contentDiv.className = 'msg-content';
+  
+  const bubbleDiv = document.createElement('div');
+  bubbleDiv.className = 'msg-bubble';
+  
+  const loadingDiv = document.createElement('div');
+  loadingDiv.className = 'loading';
+  for (let i = 0; i < 3; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'dot';
+    loadingDiv.appendChild(dot);
+  }
+  
+  bubbleDiv.appendChild(loadingDiv);
+  contentDiv.appendChild(bubbleDiv);
+  msg.appendChild(avatarDiv);
+  msg.appendChild(contentDiv);
+  
   document.getElementById('messages').appendChild(msg);
   document.getElementById('messages').scrollTop = 999999;
 }
+
 
 function removeTyping() {
   const typing = document.getElementById('typing');
@@ -625,11 +661,11 @@ async function validateCode() {
   const result = document.getElementById('validatorResult');
   
   if (!code) {
-    result.innerHTML = '<div class="alert error">Veuillez entrer du code</div>';
+    const alertDiv = document.createElement('div'); alertDiv.className = 'alert error'; alertDiv.textContent = 'Veuillez entrer du code'; result.innerHTML = ''; result.appendChild(alertDiv);
     return;
   }
   
-  result.innerHTML = '<div class="alert">Validation multi-niveaux en cours...</div>';
+  const alertDiv2 = document.createElement('div'); alertDiv2.className = 'alert'; alertDiv2.textContent = 'Validation multi-niveaux en cours...'; result.innerHTML = ''; result.appendChild(alertDiv2);
   
   // Analyse locale
   const localAnalysis = analyzeCodeLocal(code);
@@ -671,7 +707,7 @@ Donne un score sur 100 et liste tous les problèmes trouvés.`
     displayValidationResult(localAnalysis, aiAnalysis);
     
   } catch (error) {
-    result.innerHTML = `<div class="alert error">Erreur : ${error.message}</div>`;
+    const errDiv = document.createElement("div"); errDiv.className = "alert error"; errDiv.textContent = "Erreur : " + error.message; result.innerHTML = ""; result.appendChild(errDiv);
   }
 }
 
@@ -783,7 +819,7 @@ function runSimulation() {
   const result = document.getElementById('simulatorResult');
   
   if (!code) {
-    result.innerHTML = '<div class="alert error">Veuillez entrer du code</div>';
+    const alertDiv = document.createElement('div'); alertDiv.className = 'alert error'; alertDiv.textContent = 'Veuillez entrer du code'; result.innerHTML = ''; result.appendChild(alertDiv);
     return;
   }
   
@@ -807,7 +843,7 @@ function runSimulation() {
       </div>
     `;
   } catch (error) {
-    result.innerHTML = `<div class="alert error">Erreur : ${error.message}</div>`;
+    const errDiv = document.createElement("div"); errDiv.className = "alert error"; errDiv.textContent = "Erreur : " + error.message; result.innerHTML = ""; result.appendChild(errDiv);
   }
 }
 
@@ -823,11 +859,11 @@ async function generateTests() {
   const result = document.getElementById('testsResult');
   
   if (!code) {
-    result.innerHTML = '<div class="alert error">Veuillez entrer du code</div>';
+    const alertDiv = document.createElement('div'); alertDiv.className = 'alert error'; alertDiv.textContent = 'Veuillez entrer du code'; result.innerHTML = ''; result.appendChild(alertDiv);
     return;
   }
   
-  result.innerHTML = '<div class="alert">Génération des tests...</div>';
+  const alertDiv4 = document.createElement('div'); alertDiv4.className = 'alert'; alertDiv4.textContent = 'Génération des tests...'; result.innerHTML = ''; result.appendChild(alertDiv4);
   
   try {
     const response = await fetch('https://api.mistral.ai/v1/chat/completions', {
@@ -872,7 +908,7 @@ Format : commentaires avec inputs attendus et outputs prévus.`
       </div>
     `;
   } catch (error) {
-    result.innerHTML = `<div class="alert error">Erreur : ${error.message}</div>`;
+    const errDiv = document.createElement("div"); errDiv.className = "alert error"; errDiv.textContent = "Erreur : " + error.message; result.innerHTML = ""; result.appendChild(errDiv);
   }
 }
 
@@ -984,7 +1020,7 @@ function showPanel(name) {
 }
 
 function showAlert(id, message, type) {
-  document.getElementById(id).innerHTML = `<div class="alert ${type}">${message}</div>`;
+  const alertEl = document.getElementById(id); const safeAlert = document.createElement("div"); safeAlert.className = "alert " + type; safeAlert.textContent = message; alertEl.innerHTML = ""; alertEl.appendChild(safeAlert);
 }
 
 function copyCode(id) {
